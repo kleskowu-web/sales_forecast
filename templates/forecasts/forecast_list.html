@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}銷售預測列表{% endblock %}
+{% block nav_forecasts %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+  <h4 class="mb-0"><i class="bi bi-stars me-2 text-warning"></i>銷售預測</h4>
+  <small class="ms-3 text-muted">{{ current_year }}/{{ current_month|stringformat:"02d" }} 當月預測</small>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>品號</th>
+          <th>品名</th>
+          <th>分類</th>
+          <th class="text-end">預測銷量</th>
+          <th class="text-end">下界</th>
+          <th class="text-end">上界</th>
+          <th class="text-center">季節指數</th>
+          <th class="text-center">活動</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in forecasts %}
+        <tr>
+          <td><code>{{ f.product.product_code }}</code></td>
+          <td>{{ f.product.name }}</td>
+          <td><span class="badge bg-light text-secondary">{{ f.product.get_category_display }}</span></td>
+          <td class="text-end fw-bold">{{ f.forecast_qty|floatformat:0 }}</td>
+          <td class="text-end text-muted">{{ f.lower_bound }}</td>
+          <td class="text-end text-muted">{{ f.upper_bound }}</td>
+          <td class="text-center">
+            <span class="badge {% if f.seasonal_index >= 1.1 %}bg-success{% elif f.seasonal_index <= 0.9 %}bg-secondary{% else %}bg-light text-dark{% endif %}">
+              {{ f.seasonal_index|floatformat:2 }}
+            </span>
+          </td>
+          <td class="text-center">
+            {% if f.has_promotion %}
+              <i class="bi bi-tag-fill text-warning"></i>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'forecasts:detail' f.product.product_code %}" class="btn btn-sm btn-outline-primary">
+              詳情
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+          <tr><td colspan="9" class="text-center text-muted py-4">尚無預測資料</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">上一頁</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">下一頁</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

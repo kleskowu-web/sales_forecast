@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_code }} 銷售預測{% endblock %}
+{% block nav_forecasts %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+  <div>
+    <h4 class="mb-0">{{ product.name }}</h4>
+    <small class="text-muted">品號 {{ product.product_code }} ｜ {{ product.get_category_display }}</small>
+  </div>
+  <div class="ms-auto">
+    <form method="post" action="{% url 'forecasts:run' product.product_code %}">
+      {% csrf_token %}
+      <button class="btn btn-primary btn-sm">
+        <i class="bi bi-arrow-clockwise me-1"></i>重新預測
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- 預測卡片 -->
+<div class="row g-3 mb-4">
+  {% for f in forecasts %}
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-bold">{{ f.forecast_year }}/{{ f.forecast_month|stringformat:"02d" }}</span>
+        {% if f.has_promotion %}
+          <span class="badge-promo"><i class="bi bi-tag-fill me-1"></i>活動月份</span>
+        {% endif %}
+      </div>
+      <div class="display-6 fw-bold text-primary">{{ f.forecast_qty|floatformat:0 }}</div>
+      <div class="text-muted small mt-1">
+        區間：{{ f.lower_bound }} ~ {{ f.upper_bound }}
+      </div>
+      <div class="mt-2 d-flex gap-2 flex-wrap">
+        <span class="badge bg-light text-secondary">
+          季節指數 {{ f.seasonal_index|floatformat:2 }}
+        </span>
+        {% if f.has_promotion and f.promotion_price %}
+        <span class="badge bg-warning text-dark">
+          活動價 ${{ f.promotion_price }}
+        </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">尚無預測資料，請點擊「重新預測」產生。</div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- 圖表 -->
+<div class="card p-4 mb-4">
+  <h6 class="mb-3">歷史銷量 vs 預測銷量</h6>
+  <canvas id="forecastChart" height="90"></canvas>
+</div>
+
+<a href="{% url 'forecasts:list' %}" class="btn btn-outline-secondary btn-sm">
+  <i class="bi bi-arrow-left me-1"></i>返回列表
+</a>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const historyData  = {{ history_json|safe }};
+const forecastData = {{ forecast_json|safe }};
+
+const hLabels = historyData.map(d => d.label);
+const hQty    = historyData.map(d => d.qty);
+const fLabels = forecastData.map(d => d.label);
+const fQty    = forecastData.map(d => d.qty);
+const fLower  = forecastData.map(d => d.lower);
+const fUpper  = forecastData.map(d => d.upper);
+
+const allLabels = [...hLabels, ...fLabels];
+
+new Chart(document.getElementById('forecastChart'), {
+  type: 'line',
+  data: {
+    labels: allLabels,
+    datasets: [
+      {
+        label: '歷史銷量',
+        data: [...hQty, ...Array(fLabels.length).fill(null)],
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+      },
+      {
+        label: '預測銷量',
+        data: [...Array(hLabels.length).fill(null), ...fQty],
+        borderColor: '#f59e0b',
+        borderDash: [6, 3],
+        backgroundColor: 'rgba(245,158,11,.08)',
+        fill: false,
+        tension: 0.3,
+        pointRadius: 4,
+      },
+      {
+        label: '預測上界',
+        data: [...Array(hLabels.length).fill(null), ...fUpper],
+        borderColor: 'rgba(245,158,11,.3)',
+        borderWidth: 1,
+        pointRadius: 0,
+        fill: false,
+      },
+      {
+        label: '預測下界',
+        data: [...Array(hLabels.length).fill(null), ...fLower],
+        borderColor: 'rgba(245,158,11,.3)',
+        borderWidth: 1,
+        pointRadius: 0,
+        fill: '-1',
+        backgroundColor: 'rgba(245,158,11,.05)',
+      },
+    ]
+  },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: {
+        callbacks: {
+          label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y?.toLocaleString() ?? '-'}`
+        }
+      }
+    },
+    scales: {
+      y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

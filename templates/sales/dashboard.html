@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}銷售 Dashboard{% endblock %}
+{% block nav_sales %}active{% endblock %}
+
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-bar-chart-line me-2 text-primary"></i>銷售總覽</h4>
+
+<!-- KPI 卡片 -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card p-3">
+      <div class="text-muted small mb-1">本月銷售量</div>
+      <div class="h3 fw-bold text-primary">{{ this_month.total_qty|default:0|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card p-3">
+      <div class="text-muted small mb-1">本月銷售額</div>
+      <div class="h3 fw-bold text-success">${{ this_month.total_amount|default:0|floatformat:0 }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- 近 30 天趨勢圖 -->
+<div class="card p-4 mb-4">
+  <h6 class="mb-3">近 30 天每日銷售趨勢</h6>
+  <canvas id="dailyChart" height="80"></canvas>
+</div>
+
+<!-- Top 10 商品 -->
+<div class="card p-3">
+  <h6 class="mb-3">本月銷量 Top 10</h6>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>排名</th><th>品號</th><th>品名</th>
+          <th class="text-end">銷量</th><th class="text-end">銷售額</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in top_products %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><code>{{ p.product_id }}</code></td>
+          <td>{{ p.product__name }}</td>
+          <td class="text-end">{{ p.total_qty }}</td>
+          <td class="text-end">${{ p.total_amt|floatformat:0 }}</td>
+        </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted">無資料</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const daily = {{ daily_json|safe }};
+new Chart(document.getElementById('dailyChart'), {
+  type: 'bar',
+  data: {
+    labels: daily.map(d => d.date),
+    datasets: [{
+      label: '銷售量',
+      data:  daily.map(d => d.qty),
+      backgroundColor: 'rgba(59,130,246,.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } },
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }
+    }
+  }
+});
+</script>
+{% endblock %}

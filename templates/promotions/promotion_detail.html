@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ promotion.name }}{% endblock %}
+{% block nav_promotions %}active{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h4 class="mb-0">{{ promotion.name }}</h4>
+  <small class="text-muted">
+    {{ promotion.get_promotion_type_display }} ｜
+    {{ promotion.start_date }} ~ {{ promotion.end_date }}（{{ promotion.duration_days }} 天）
+  </small>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>品號</th>
+          <th>品名</th>
+          <th class="text-end">定價</th>
+          <th class="text-end">活動價</th>
+          <th class="text-end">活動成本</th>
+          <th class="text-center">折扣率</th>
+          <th class="text-end">活動毛利率</th>
+          <th class="text-end">目標銷量</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pp in promo_products %}
+        <tr>
+          <td><code>{{ pp.product.product_code }}</code></td>
+          <td>{{ pp.product.name }}</td>
+          <td class="text-end text-muted">${{ pp.product.list_price }}</td>
+          <td class="text-end fw-bold text-danger">${{ pp.promotion_price }}</td>
+          <td class="text-end">${{ pp.promotion_cost }}</td>
+          <td class="text-center">
+            {% if pp.discount_rate %}
+              <span class="badge bg-warning text-dark">
+                {{ pp.discount_rate|floatformat:2 }} 折
+              </span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <span class="{% if pp.promotion_margin >= 20 %}text-success{% else %}text-danger{% endif %}">
+              {{ pp.promotion_margin }}%
+            </span>
+          </td>
+          <td class="text-end">{{ pp.target_quantity }}</td>
+        </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-3">無商品明細</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<a href="{% url 'promotions:list' %}" class="btn btn-outline-secondary btn-sm mt-3">
+  <i class="bi bi-arrow-left me-1"></i>返回
+</a>
+{% endblock %}
