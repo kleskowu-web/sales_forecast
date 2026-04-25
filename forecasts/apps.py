@@ -12,5 +12,9 @@ class ForecastsConfig(AppConfig):
         import os
         # 避免 Django dev server 重載時啟動兩次（runserver 會 fork 一個子程序）
         if os.environ.get('RUN_MAIN') != 'true':
-            from forecasts.scheduler import start
-            start()
+            try:
+                from forecasts.scheduler import start
+                start()
+            except Exception:
+                # makemigrations / migrate 階段資料表尚未建立，跳過排程器啟動
+                pass

@@ -3,7 +3,7 @@ Django settings for sales_forecast project.
 Django 5 + MariaDB
 """
 from pathlib import Path
-
+import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = 'django-insecure-change-me-in-production-use-env-var'
@@ -11,6 +11,16 @@ SECRET_KEY = 'django-insecure-change-me-in-production-use-env-var'
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
+
+def get_env_variable(var_name):
+    """從環境變量中獲取變量的值"""
+    try:
+        return os.environ[var_name]
+    except KeyError:
+        raise ImproperlyConfigured(f'Set the {var_name} environment variable.')
+
+DB_USER = get_env_variable('DB_USER')
+DB_PASSWORD = get_env_variable('DB_PASSWORD')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -63,8 +73,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'sales_forecast_db',
-        'USER': 'your_db_user',
-        'PASSWORD': 'your_db_password',
+        'USER': DB_USER,
+        'PASSWORD': DB_PASSWORD,
         'HOST': '127.0.0.1',
         'PORT': '3306',
         'OPTIONS': {
