@@ -1,0 +1,26 @@
+{% extends 'accounts/_base_auth.html' %}
+{% block title %}雙因子驗證{% endblock %}
+{% block content %}
+  <h4 class="auth-title"><i class="bi bi-shield-check"></i>雙因子驗證</h4>
+  <p class="text-muted small mb-3">
+    Hi <strong>{{ username }}</strong>，請開啟 <strong>Google Authenticator</strong>
+    輸入 6 位一次性驗證碼。
+  </p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <input type="text" name="code" class="form-control text-center"
+             maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+             autocomplete="one-time-code" autofocus required
+             style="letter-spacing:8px;font-size:1.5rem;">
+    </div>
+    <button type="submit" class="btn btn-primary w-100">
+      <i class="bi bi-box-arrow-in-right me-1"></i>登入
+    </button>
+  </form>
+  <p class="mt-3 mb-0 text-center">
+    <a href="{% url 'accounts:login' %}" class="small text-muted">
+      <i class="bi bi-arrow-left"></i> 返回登入
+    </a>
+  </p>
+{% endblock %}

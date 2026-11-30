@@ -9,6 +9,7 @@ APScheduler 排程設定：每 10 天執行一次銷售預測更新。
 """
 import logging
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from django.conf import settings
 from django_apscheduler.jobstores import DjangoJobStore
@@ -31,6 +32,20 @@ def forecast_update_job():
         logger.info(f'[Scheduler] 預測更新完成: {result}')
     except Exception as e:
         logger.error(f'[Scheduler] 預測更新失敗: {e}', exc_info=True)
+
+
+def sales_import_job():
+    """
+    排程任務：掃描 ORDS_IN_EC3 目錄，匯入新的銷售 CSV 檔案。
+    每日 06:00 執行一次。
+    """
+    logger.info('[Scheduler] 觸發銷售 CSV 匯入任務')
+    try:
+        from django.core.management import call_command
+        call_command('import_sales')
+        logger.info('[Scheduler] 銷售 CSV 匯入完成')
+    except Exception as e:
+        logger.error('[Scheduler] 銷售 CSV 匯入失敗：%s', e, exc_info=True)
 
 
 def delete_old_job_executions(max_age_days: int = 30):
@@ -58,6 +73,18 @@ def start():
         replace_existing=True,
         misfire_grace_time=3600,   # 允許最多 1 小時的誤差執行
         coalesce=True,             # 若錯過多次只補跑一次
+    )
+
+    # ── 銷售匯入：每日 06:00 掃描新 CSV ──
+    scheduler.add_job(
+        sales_import_job,
+        trigger=CronTrigger(hour=6, minute=0, timezone='Asia/Taipei'),
+        id='sales_csv_import',
+        name='銷售 CSV 匯入（每日 06:00）',
+        jobstore='default',
+        replace_existing=True,
+        misfire_grace_time=3600,
+        coalesce=True,
     )
 
     # ── 維護任務：每天清理舊執行記錄 ──

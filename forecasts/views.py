@@ -2,6 +2,7 @@
 import json
 from datetime import date
 
+from dateutil.relativedelta import relativedelta
 from django.contrib import messages
 from django.db.models import Sum, Avg
 from django.http import JsonResponse
@@ -23,22 +24,24 @@ class ForecastListView(ListView):
     paginate_by      = 30
 
     def get_queryset(self):
-        today  = timezone.localdate()
+        today      = timezone.localdate()
+        next_month = today + relativedelta(months=1)
         return (
             SalesForecast.objects
             .filter(
-                forecast_year=today.year,
-                forecast_month=today.month,
+                forecast_year=next_month.year,
+                forecast_month=next_month.month,
             )
             .select_related('product')
             .order_by('product__product_code')
         )
 
     def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        today = timezone.localdate()
-        ctx['current_year']  = today.year
-        ctx['current_month'] = today.month
+        ctx        = super().get_context_data(**kwargs)
+        today      = timezone.localdate()
+        next_month = today + relativedelta(months=1)
+        ctx['current_year']  = next_month.year
+        ctx['current_month'] = next_month.month
         return ctx
 
 

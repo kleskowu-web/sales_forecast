@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django_apscheduler',       # 排程器
+    'accounts',                  # 帳號與 2FA
     'products',                  # 商品 App
     'sales',                     # 銷售 App
     'promotions',                # 活動 App
@@ -44,7 +45,15 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'accounts.middleware.Require2FAMiddleware',
 ]
+
+# ────────────────────────────────
+# 驗證與登入
+# ────────────────────────────────
+LOGIN_URL = '/accounts/login/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/accounts/login/'
 
 ROOT_URLCONF = 'config.urls'
 

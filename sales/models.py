@@ -3,6 +3,34 @@ from django.db import models
 from products.models import Product
 
 
+class SalesImportLog(models.Model):
+    """CSV 匯入紀錄，避免重複處理同一檔案"""
+
+    class Status(models.TextChoices):
+        SUCCESS = 'success', '成功'
+        FAILED  = 'failed',  '失敗'
+
+    filename     = models.CharField(max_length=200, unique=True, verbose_name='檔名')
+    imported_at  = models.DateTimeField(auto_now_add=True, verbose_name='匯入時間')
+    rows_created = models.IntegerField(default=0, verbose_name='新增筆數')
+    rows_updated = models.IntegerField(default=0, verbose_name='更新筆數')
+    rows_skipped = models.IntegerField(default=0, verbose_name='略過筆數')
+    status       = models.CharField(
+        max_length=10, choices=Status.choices,
+        default=Status.SUCCESS, verbose_name='狀態',
+    )
+    error_msg    = models.TextField(blank=True, verbose_name='錯誤訊息')
+
+    class Meta:
+        db_table = 'sales_import_log'
+        verbose_name = '銷售匯入紀錄'
+        verbose_name_plural = '銷售匯入紀錄'
+        ordering = ['-imported_at']
+
+    def __str__(self):
+        return f'{self.filename} [{self.status}]'
+
+
 class DailySales(models.Model):
     """每日實際銷售記錄"""
 
@@ -14,8 +42,8 @@ class DailySales(models.Model):
     )
     sale_date = models.DateField(verbose_name='銷售日期', db_index=True)
 
-    # 銷售數量
-    quantity_sold = models.PositiveIntegerField(default=0, verbose_name='銷售數量')
+    # 銷售數量（負數代表退貨）
+    quantity_sold = models.IntegerField(default=0, verbose_name='銷售數量')
 
     # 銷售金額（當日實際售價 × 數量）
     unit_price = models.DecimalField(

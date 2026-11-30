@@ -1,0 +1,32 @@
+{% extends 'accounts/_base_auth.html' %}
+{% block title %}設定雙因子驗證{% endblock %}
+{% block content %}
+  <h4 class="auth-title"><i class="bi bi-qr-code-scan"></i>設定雙因子驗證</h4>
+  <p class="text-muted small mb-3">
+    使用者 <strong>{{ username }}</strong> 首次登入，請使用
+    <strong>Google Authenticator</strong> 掃描下方 QR Code。
+  </p>
+
+  <div class="qr-box mb-3">
+    <img src="{{ qr_data_uri }}" alt="TOTP QR Code">
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label small text-muted">若無法掃描，請手動輸入下列密鑰：</label>
+    <div class="secret-code">{{ secret }}</div>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">請輸入 App 顯示的 6 位驗證碼以完成設定</label>
+      <input type="text" name="code" class="form-control text-center"
+             maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+             autocomplete="one-time-code" autofocus required
+             style="letter-spacing:6px;font-size:1.3rem;">
+    </div>
+    <button type="submit" class="btn btn-success w-100">
+      <i class="bi bi-check2-circle me-1"></i>驗證並啟用
+    </button>
+  </form>
+{% endblock %}

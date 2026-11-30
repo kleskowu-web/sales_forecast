@@ -4,3 +4,5 @@ django-apscheduler==0.6.2
 numpy==1.26.4
 pandas==2.2.2
 scikit-learn==1.5.0
+pyotp==2.10.0
+qrcode[pil]==8.2

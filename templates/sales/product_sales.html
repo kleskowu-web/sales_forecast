@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_code }} 銷售記錄{% endblock %}
+{% block nav_sales %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4 gap-3">
+  <a href="{% url 'sales:dashboard' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> 返回
+  </a>
+  <h4 class="mb-0">
+    <i class="bi bi-bar-chart-line me-2 text-primary"></i>
+    <code>{{ product.product_code }}</code> {{ product.name }}
+  </h4>
+</div>
+
+<!-- 商品資訊卡 -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card p-3">
+      <div class="text-muted small mb-1">定價</div>
+      <div class="h5 fw-bold text-primary">${{ product.list_price }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card p-3">
+      <div class="text-muted small mb-1">成本</div>
+      <div class="h5 fw-bold text-secondary">${{ product.cost_price }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card p-3">
+      <div class="text-muted small mb-1">毛利率</div>
+      <div class="h5 fw-bold text-success">{{ product.gross_margin }}%</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card p-3">
+      <div class="text-muted small mb-1">狀態</div>
+      <div class="h5 fw-bold">
+        {% if product.is_active %}
+          <span class="text-success"><i class="bi bi-check-circle"></i> 上架中</span>
+        {% else %}
+          <span class="text-danger"><i class="bi bi-x-circle"></i> 已下架</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 月度銷售趨勢圖 -->
+<div class="card p-4 mb-4">
+  <h6 class="mb-3">近 12 個月月度銷售趨勢</h6>
+  <canvas id="monthlyChart" height="80"></canvas>
+</div>
+
+<!-- 月度銷售明細表 -->
+<div class="card p-3">
+  <h6 class="mb-3">月度銷售明細</h6>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>年月</th>
+          <th class="text-end">銷售量</th>
+          <th class="text-end">平均售價</th>
+          <th class="text-end">銷售額</th>
+        </tr>
+      </thead>
+      <tbody id="monthlyTableBody">
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const monthly = {{ monthly_json|safe }};
+
+// 圖表
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'bar',
+  data: {
+    labels: monthly.map(d => d.label),
+    datasets: [
+      {
+        label: '銷售量',
+        data: monthly.map(d => d.qty),
+        backgroundColor: 'rgba(59,130,246,.7)',
+        borderRadius: 4,
+        yAxisID: 'y',
+      },
+      {
+        label: '平均售價',
+        data: monthly.map(d => d.price),
+        type: 'line',
+        borderColor: 'rgba(234,88,12,1)',
+        backgroundColor: 'rgba(234,88,12,.1)',
+        pointRadius: 3,
+        tension: 0.3,
+        yAxisID: 'y1',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y:  { beginAtZero: true, position: 'left',  title: { display: true, text: '銷售量' } },
+      y1: { beginAtZero: true, position: 'right', title: { display: true, text: '售價' },
+            grid: { drawOnChartArea: false } },
+      x:  { grid: { display: false } }
+    }
+  }
+});
+
+// 表格
+const tbody = document.getElementById('monthlyTableBody');
+if (monthly.length === 0) {
+  tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">無資料</td></tr>';
+} else {
+  monthly.forEach(d => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${d.label}</td>
+        <td class="text-end">${d.qty}</td>
+        <td class="text-end">$${d.price.toFixed(2)}</td>
+        <td class="text-end">$${d.amount.toFixed(0)}</td>
+      </tr>`;
+  });
+}
+</script>
+{% endblock %}

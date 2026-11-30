@@ -1,0 +1,22 @@
+{% extends 'accounts/_base_auth.html' %}
+{% block title %}登入 - 銷售預測系統{% endblock %}
+{% block content %}
+  <h4 class="auth-title"><i class="bi bi-shield-lock-fill"></i>系統登入</h4>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">帳號</label>
+      <input type="text" name="username" class="form-control" value="{{ username|default:'' }}" autofocus required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">密碼</label>
+      <input type="password" name="password" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">
+      <i class="bi bi-box-arrow-in-right me-1"></i>下一步
+    </button>
+  </form>
+  <p class="text-muted small mt-3 mb-0">
+    <i class="bi bi-info-circle me-1"></i>登入後將進行雙因子驗證 (Google Authenticator)
+  </p>
+{% endblock %}
